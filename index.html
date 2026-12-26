@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Эллипсограф</title>
+<style>
+  :root {
+    --bg: #0a0812;
+    --card: #141020;
+    --panel: #1a1529;
+    --border: #2e2545;
+    --text: #f4efff;
+    --muted: #9a8fb8;
+    --accent: #9d6cff;
+    --accent-2: #c4a5ff;
+    --glow: rgba(157, 108, 255, 0.35);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    background: radial-gradient(circle at 50% 0%, #171026 0%, var(--bg) 60%);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
+    display: flex;
+    justify-content: center;
+    min-height: 100vh;
+  }
+  .app {
+    width: 100%;
+    max-width: 460px;
+    padding: 14px 16px 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .topbar { display: flex; justify-content: space-between; align-items: center; }
+  .icon-btn {
+    width: 42px; height: 42px; border-radius: 50%;
+    background: var(--panel); border: 1px solid var(--border);
+    color: var(--text); display: grid; place-items: center;
+    font-size: 18px; cursor: pointer;
+  }
+  .icon-btn:active { transform: scale(0.94); }
+  .header { display: flex; justify-content: space-between; align-items: center; }
+  .header-left { display: flex; align-items: center; gap: 12px; }
+
+  /* Логотип: два перпендикулярных фиолетовых эллипса */
+  .logo {
+    width: 44px; height: 44px;
+    display: grid; place-items: center;
+    position: relative;
+    filter: drop-shadow(0 0 8px var(--glow));
+  }
+  .logo svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+    overflow: visible;
+  }
+  .logo ellipse {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 2;
+  }
+
+  .subtitle {
+    font-size: 11px; letter-spacing: 1.3px;
+    color: var(--accent-2); font-weight: 700;
+  }
+  .title { font-size: 27px; font-weight: 800; letter-spacing: -0.4px; line-height: 1.05; }
+  .header-right { text-align: right; }
+  .header-right .num { font-size: 18px; font-weight: 700; }
+  .header-right .lbl { font-size: 12px; color: var(--muted); }
+  .stage {
+    position: relative;
+    background: linear-gradient(180deg, #171125, #100c1a);
+    border: 1px solid var(--border); border-radius: 24px;
+    aspect-ratio: 1 / 1; overflow: hidden;
+    box-shadow: inset 0 0 40px rgba(157, 108, 255, 0.06);
+  }
+  canvas { width: 100%; height: 100%; display: block; }
+  .badge {
+    position: absolute; left: 14px; bottom: 14px;
+    background: rgba(20, 16, 32, 0.82); border: 1px solid var(--border);
+    padding: 6px 12px; border-radius: 999px; font-size: 12px;
+    color: var(--muted); backdrop-filter: blur(6px);
+  }
+  .controls { display: grid; grid-template-columns: 1.15fr 1fr 1fr; gap: 8px; }
+  .btn {
+    height: 42px; border-radius: 999px; border: 1px solid var(--border);
+    background: var(--panel); color: var(--text); font-size: 14px;
+    font-weight: 600; display: flex; align-items: center;
+    justify-content: center; gap: 6px; cursor: pointer; transition: 0.15s;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn.primary {
+    background: var(--accent); color: #140a2b; border-color: var(--accent);
+    box-shadow: 0 0 18px var(--glow);
+  }
+  .slider-block { display: flex; flex-direction: column; gap: 8px; }
+  .slider-head { display: flex; justify-content: space-between; font-size: 14px; }
+  .slider-head .val { color: var(--muted); }
+  input[type="range"] {
+    -webkit-appearance: none; appearance: none; width: 100%;
+    height: 6px; border-radius: 999px; background: #2a2140; outline: none;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none; width: 22px; height: 22px;
+    border-radius: 50%; background: var(--accent);
+    border: 3px solid #1a1429;
+    box-shadow: 0 0 0 1px var(--accent), 0 0 14px var(--glow);
+    cursor: pointer;
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 22px; height: 22px; border-radius: 50%;
+    background: var(--accent); border: 3px solid #1a1429;
+    box-shadow: 0 0 0 1px var(--accent), 0 0 14px var(--glow);
+    cursor: pointer;
+  }
+  .hint { font-size: 13px; color: var(--muted); line-height: 1.4; }
+  .section-label {
+    font-size: 12px; letter-spacing: 1px; text-transform: uppercase;
+    color: var(--muted);
+  }
+  .chips {
+    display: flex; gap: 8px; overflow-x: auto;
+    padding-bottom: 4px; scrollbar-width: none;
+  }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip {
+    flex: 0 0 auto; padding: 10px 18px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--panel);
+    color: var(--text); font-size: 14px; font-weight: 600;
+    cursor: pointer; transition: 0.15s;
+  }
+  .chip.active {
+    background: var(--accent); color: #140a2b;
+    border-color: var(--accent); box-shadow: 0 0 16px var(--glow);
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="topbar">
+    <button class="icon-btn">✕</button>
+    <button class="icon-btn">⋯</button>
+  </div>
+
+  <div class="header">
+    <div class="header-left">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 44 44">
+          <!-- горизонтальный эллипс -->
+          <ellipse cx="22" cy="22" rx="19" ry="10"/>
+          <!-- вертикальный эллипс (перпендикулярный) -->
+          <ellipse cx="22" cy="22" rx="10" ry="19"/>
+        </svg>
+      </div>
+      <div>
+        <div class="subtitle">by Lim tsor</div>
+        <div class="title">Эллипсограф</div>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="num" id="modeNum">Две полуоси</div>
+      <div class="lbl">режим</div>
+    </div>
+  </div>
+
+  <div class="stage">
+    <canvas id="c"></canvas>
+    <div class="badge" id="badge">Ход цикла · 0%</div>
+  </div>
+
+  <div class="controls">
+    <button class="btn primary" id="toggleBtn">⏸ Пауза</button>
+    <button class="btn" id="resetBtn">↺ Сначала</button>
+    <button class="btn" id="clearBtn">✎ Очистить</button>
+  </div>
+
+  <!-- Режим A -->
+  <div id="modeA">
+    <div class="slider-block">
+      <div class="slider-head">
+        <span>Полуось X (a)</span>
+        <span class="val" id="sxVal">220</span>
+      </div>
+      <input id="sx" type="range" min="0" max="300" value="220">
+    </div>
+
+    <div class="slider-block" style="margin-top:12px">
+      <div class="slider-head">
+        <span>Полуось Y (b)</span>
+        <span class="val" id="syVal">130</span>
+      </div>
+      <input id="sy" type="range" min="0" max="300" value="130">
+    </div>
+  </div>
+
+  <!-- Режим B -->
+  <div id="modeB" hidden>
+    <div class="slider-block">
+      <div class="slider-head">
+        <span>Длина штока (L)</span>
+        <span class="val" id="lenVal">300</span>
+      </div>
+      <input id="len" type="range" min="0" max="300" value="300">
+    </div>
+
+    <div class="slider-block" style="margin-top:12px">
+      <div class="slider-head">
+        <span>Точка на штоке (p)</span>
+        <span class="val" id="posVal">p = 190</span>
+      </div>
+      <input id="pos" type="range" min="0" max="300" value="190">
+    </div>
+  </div>
+
+  <div class="slider-block">
+    <div class="slider-head">
+      <span>Скорость</span>
+      <span class="val" id="spVal">1.0×</span>
+    </div>
+    <input id="speed" type="range" min="0" max="3" step="0.1" value="1">
+  </div>
+
+  <div class="hint" id="hintText">
+    Шток с концами на двух перпендикулярных направляющих: точка на нём вычерчивает эллипс с полуосями a и b.
+  </div>
+
+  <div class="section-label">Режим</div>
+  <div class="chips" id="chips">
+    <button class="chip active" data-mode="ab">Две полуоси</button>
+    <button class="chip" data-mode="fixed">Фикс. длина</button>
+  </div>
+
+</div>
+
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+
+let W, H, cx, cy;
+function resize() {
+  const rect = canvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.round(rect.width * dpr);
+  canvas.height = Math.round(rect.height * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  W = rect.width; H = rect.height; cx = W / 2; cy = H / 2;
+}
+new ResizeObserver(resize).observe(canvas);
+resize();
+
+const sxInput = document.getElementById('sx');
+const syInput = document.getElementById('sy');
+const lenInput = document.getElementById('len');
+const posInput = document.getElementById('pos');
+const speedInput = document.getElementById('speed');
+
+const sxVal = document.getElementById('sxVal');
+const syVal = document.getElementById('syVal');
+const lenVal = document.getElementById('lenVal');
+const posVal = document.getElementById('posVal');
+const spVal = document.getElementById('spVal');
+
+const toggleBtn = document.getElementById('toggleBtn');
+const resetBtn = document.getElementById('resetBtn');
+const clearBtn = document.getElementById('clearBtn');
+const badge = document.getElementById('badge');
+const modeNum = document.getElementById('modeNum');
+const hintText = document.getElementById('hintText');
+const modeA = document.getElementById('modeA');
+const modeB = document.getElementById('modeB');
+const chips = document.querySelectorAll('.chip');
+
+const MAX = 300;
+
+let semiX = 220;
+let semiY = 130;
+let rodLen = 300;
+let splitP = 190;
+let speed = 1;
+let theta = 0;
+let running = true;
+let trace = [];
+let lastTime = 0;
+let mode = 'ab';
+
+function syncLabels() {
+  sxVal.textContent = semiX;
+  syVal.textContent = semiY;
+  lenVal.textContent = rodLen;
+  posVal.textContent = `p = ${splitP}`;
+  spVal.textContent = speed.toFixed(1) + '×';
+}
+
+function reset() { theta = 0; trace = []; }
+
+function clampP() {
+  if (splitP > rodLen) splitP = rodLen;
+  if (splitP < 0) splitP = 0;
+  posInput.max = rodLen;
+  posInput.value = splitP;
+}
+
+sxInput.addEventListener('input', () => {
+  semiX = +sxInput.value;
+  const L = Math.max(1, rodLen);
+  const sum = semiX + semiY;
+  splitP = sum > 0 ? Math.round(L * semiX / sum) : 0;
+  clampP();
+  syncLabels();
+  reset();
+});
+
+syInput.addEventListener('input', () => {
+  semiY = +syInput.value;
+  const L = Math.max(1, rodLen);
+  const sum = semiX + semiY;
+  splitP = sum > 0 ? Math.round(L * semiX / sum) : 0;
+  clampP();
+  syncLabels();
+  reset();
+});
+
+lenInput.addEventListener('input', () => {
+  rodLen = +lenInput.value;
+  clampP();
+  syncLabels();
+  reset();
+});
+
+posInput.addEventListener('input', () => {
+  splitP = +posInput.value;
+  syncLabels();
+  reset();
+});
+
+speedInput.addEventListener('input', () => {
+  speed = +speedInput.value;
+  syncLabels();
+});
+
+toggleBtn.addEventListener('click', () => {
+  running = !running;
+  toggleBtn.textContent = running ? '⏸ Пауза' : '▶ Пуск';
+  if (running) lastTime = performance.now();
+});
+
+resetBtn.addEventListener('click', () => {
+  theta = 0; trace = []; running = true;
+  toggleBtn.textContent = '⏸ Пауза';
+});
+
+clearBtn.addEventListener('click', () => { trace = []; });
+
+chips.forEach(chip => {
+  chip.addEventListener('click', () => {
+    chips.forEach(c => c.classList.remove('active'));
+    chip.classList.add('active');
+    mode = chip.dataset.mode;
+
+    if (mode === 'ab') {
+      modeNum.textContent = 'Две полуоси';
+      modeA.hidden = false;
+      modeB.hidden = true;
+      hintText.textContent =
+        'Шток с концами на двух перпендикулярных направляющих: точка на нём вычерчивает эллипс с полуосями a и b.';
+    } else {
+      modeNum.textContent = 'Фикс. длина';
+      modeA.hidden = true;
+      modeB.hidden = false;
+      hintText.textContent =
+        'Шток фиксированной длины L скользит концами по направляющим. Ползунок p задаёт положение пишущей точки на штоке.';
+      rodLen = Math.min(MAX, Math.max(1, semiX + semiY));
+      splitP = Math.min(rodLen, semiX);
+      lenInput.value = rodLen;
+      clampP();
+    }
+    syncLabels();
+    reset();
+  });
+});
+
+function getScale() {
+  const L = mode === 'ab' ? Math.max(1, semiX + semiY) : Math.max(1, rodLen);
+  return Math.min(1, (W / 2 - 28) / L, (H / 2 - 28) / L);
+}
+
+function getPoint(t, scale) {
+  if (mode === 'ab') {
+    return { x: semiX * Math.cos(t) * scale, y: semiY * Math.sin(t) * scale };
+  } else {
+    return { x: splitP * Math.cos(t) * scale, y: (rodLen - splitP) * Math.sin(t) * scale };
+  }
+}
+
+function draw() {
+  const scale = getScale();
+  ctx.clearRect(0, 0, W, H);
+
+  ctx.strokeStyle = 'rgba(157,108,255,0.12)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(cx - W / 2 + 20, cy);
+  ctx.lineTo(cx + W / 2 - 20, cy);
+  ctx.moveTo(cx, cy - H / 2 + 20);
+  ctx.lineTo(cx, cy + H / 2 - 20);
+  ctx.stroke();
+
+  if (trace.length > 1) {
+    ctx.strokeStyle = '#d9c7ff';
+    ctx.lineWidth = 2.2;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.shadowColor = 'rgba(157,108,255,0.65)';
+    ctx.shadowBlur = 10;
+    ctx.beginPath();
+    for (let i = 0; i < trace.length; i++) {
+      const p = trace[i];
+      if (i === 0) ctx.moveTo(cx + p.x, cy + p.y);
+      else ctx.lineTo(cx + p.x, cy + p.y);
+    }
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+  }
+
+  const L = mode === 'ab' ? semiX + semiY : rodLen;
+  const cos = Math.cos(theta);
+  const sin = Math.sin(theta);
+
+  const A = { x: L * cos * scale, y: 0 };
+  const B = { x: 0, y: L * sin * scale };
+
+  ctx.strokeStyle = 'rgba(196,165,255,0.9)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(cx + A.x, cy + A.y);
+  ctx.lineTo(cx + B.x, cy + B.y);
+  ctx.stroke();
+
+  ctx.fillStyle = '#9d6cff';
+  ctx.shadowColor = 'rgba(157,108,255,0.8)';
+  ctx.shadowBlur = 12;
+  [A, B].forEach(p => {
+    ctx.beginPath();
+    ctx.arc(cx + p.x, cy + p.y, 5, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  ctx.shadowBlur = 0;
+
+  const P = getPoint(theta, scale);
+  ctx.fillStyle = '#ffffff';
+  ctx.shadowColor = 'rgba(196,165,255,0.95)';
+  ctx.shadowBlur = 16;
+  ctx.beginPath();
+  ctx.arc(cx + P.x, cy + P.y, 5.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+
+  const prog = Math.floor(((theta % (Math.PI * 2)) / (Math.PI * 2)) * 100);
+  badge.textContent = `Ход цикла · ${prog}%`;
+}
+
+function loop(now) {
+  if (!lastTime) lastTime = now;
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+
+  if (running) {
+    theta += dt * speed * 1.4;
+    const scale = getScale();
+    const P = getPoint(theta, scale);
+    trace.push({ x: P.x, y: P.y });
+    if (trace.length > 6000) trace.shift();
+  }
+
+  draw();
+  requestAnimationFrame(loop);
+}
+
+syncLabels();
+clampP();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
